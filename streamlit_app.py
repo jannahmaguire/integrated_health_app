@@ -82,6 +82,7 @@ def show_meal_tab():
         st.metric(label, f"{total:.1f} kcal")
 
 
+
 def main():
     """Create the Meal tab and display its contents."""
     st.title("Team Health App")
@@ -89,6 +90,8 @@ def main():
 
     with meal_tab:
         show_meal_tab()
+
+
 
 
 if __name__ == "__main__":

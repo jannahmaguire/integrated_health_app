@@ -1,14 +1,6 @@
-
-st.title("🎈 My new app")
-st.write(
-    "Let's start building! For help and inspiration, head over to [docs.streamlit.io](https://docs.streamlit.io/)."
-)
-
+"""Pulse Sensing: Jannah Maguire"""
 import numpy as np 
 import matplotlib.pyplot as plt
-
-st.title("Health App")
-
 
 # Create a helper function that determines a functional max amplitude
 def find_max_amplitude(signal: list):
@@ -103,24 +95,28 @@ def plot_data(time_list, signal_list):
     
     plt.show()
 
-uploaded_file = st.file_uploader(
-    "Upload pulse CSV file (time_ms, signal)", type=["csv"]
-)
+    
 
-times = []
-pulse_readings = []
-with open("uploaded_file") as data:
-    for line in data.readlines()[1:]:
-        line_split = line.split(",")
-        time = float(line_split[0])
-        pulse_reading = float(line_split[1].strip())
-        times.append(time)
-        pulse_readings.append(pulse_reading)
-times_raw = times.copy()
-pulse_readings_raw = pulse_readings.copy()
 
-peaks = find_peaks(times, pulse_readings)
-bpm = calculate_bpm(peaks)
-st.write(bpm)
+def main():
+    times = []
+    pulse_readings = []
+    with open("arduino_pulse_data.csv") as data:
+        for line in data.readlines()[1:]:
+            line_split = line.split(",")
+            time = float(line_split[0])
+            pulse_reading = float(line_split[1].strip())
+            times.append(time)
+            pulse_readings.append(pulse_reading)
+    times_raw = times.copy()
+    pulse_readings_raw = pulse_readings.copy()
 
-plot_data(times_raw,pulse_readings_raw)
+    peaks = find_peaks(times, pulse_readings)
+    bpm = calculate_bpm(peaks)
+    print(bpm)
+
+    plot_data(times_raw,pulse_readings_raw)
+
+
+if __name__ == "__main__":
+    main()
