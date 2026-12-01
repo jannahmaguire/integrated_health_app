@@ -8,6 +8,7 @@ from PIL import Image
 
 from calories import calories_for_food
 from food_id import identify_foods
+from food_id import covert_img, identify_dinner, identify_foods
 
 
 def show_meal_tab():
@@ -80,7 +81,6 @@ def show_meal_tab():
     else:
         label = "Meal total" if counted == len(meal) else "Partial total"
         st.metric(label, f"{total:.1f} kcal")
-
 
 
 def main():
