@@ -1,84 +1,69 @@
-import streamlit as st
-"""Jannah, Annabelle, Omar, and Hansen - Health App"""
-
+"""Jannah, Annabelle, Omar, and Hansen - Health App."""
 
 import numpy as np
 import streamlit as st
 from PIL import Image
 
 from calories import calories_for_food
-from food_id import identify_foods
-from food_id import covert_img, identify_dinner, identify_foods
+from food_id import analyze_foods
 
-from pulse import calculate_bpm
-from pulse import find_peaks 
-
-def show_pulse_tab():
-    """Calculate the average pulse rate from collected data"""
-    pulse_file = st.file_uploader(
-        "Upload a file of pulse data", type=['csv']
-    )
-    if pulse_file is None:
-        st.info("Upload raw signal data to get started.")
-        return
-    try:
-        times = []
-        pulse_readings = []
-        with open(pulse_file) as data:
-                for line in data.readlines()[1:]:
-                    line_split = line.split(",")
-                    time = float(line_split[0])
-                    pulse_reading = float(line_split[1].strip())
-                    times.append(time)
-                    pulse_readings.append(pulse_reading)
-        
-            peaks = find_peaks(times, pulse_readings)
-            bpm = calculate_bpm(peaks)
-            print(bpm)
 
 def show_meal_tab():
-    """Display the meal photo and calculate calories for detected foods."""
+    """Display the dinner photo, highlighted foods, and estimated calories."""
     photo_file = st.file_uploader(
-        "Upload a meal photo", type=["png", "jpg", "jpeg", "webp"]
+        "Upload a dinner photo", type=["png", "jpg", "jpeg", "webp"]
     )
     if photo_file is None:
-        st.info("Upload a photo to get started.")
+        st.info("Upload a photo of your steak, rice, and broccoli to get started.")
         return
 
     try:
         with Image.open(photo_file) as photo:
-            pixels = np.array(photo.convert("RGB"))
-    except OSError:
+            original = photo.convert("RGB")
+    except (OSError, Image.DecompressionBombError):
         st.error("This photo could not be opened. Try another image.")
         return
 
-    st.image(pixels, caption="Original meal photo")
+    st.image(original, caption="Original meal photo")
 
-    # Separate the photo into its red, green, and blue channels.
-    red = pixels[:, :, 0]
-    green = pixels[:, :, 1]
-    blue = pixels[:, :, 2]
-    food_counts = identify_foods(red, green, blue)
+    # Analyze a smaller copy to speed up the pixel-by-pixel color checks.
+    preview = original.copy()
+    preview.thumbnail((600, 600))
+    pixels = np.array(preview)
+    red, green, blue = pixels[:, :, 0], pixels[:, :, 1], pixels[:, :, 2]
 
-    # Start with the sample plate estimates and let the user change them.
-    portion_estimates = {"Apple": 150, "Banana": 120, "Broccoli": 100}
-    detected_foods = []
-    for food, grams in portion_estimates.items():
-        if food_counts.get(food, 0) > 0:
-            detected_foods.append((food, grams))
+    food_counts, highlighted = analyze_foods(red, green, blue)
+    st.image(
+        highlighted,
+        caption="Pink-brown = steak, blue = rice, green = broccoli",
+    )
 
-    if not detected_foods:
+    # Pair each image label with its USDA lookup name and default cooked weight.
+    dinner_foods = {
+        "Steak": ("steak", 230),
+        "Rice": ("white rice", 150),
+        "Broccoli": ("cooked broccoli", 100),
+    }
+
+    # Ignore tiny patches of color that can come from glare or shadows.
+    minimum_pixels = max(1, red.size // 100)
+    detected = [
+        food for food in dinner_foods if food_counts.get(food, 0) >= minimum_pixels
+    ]
+    if not detected:
         st.warning("No known foods were detected in the photo.")
         return
 
-    # Wait until the user clicks Calculate before making USDA requests.
+    # Make the USDA requests after the user submits the portion weights.
     with st.form("meal_portions"):
         meal = []
-        for food, default_grams in detected_foods:
+        for food in detected:
+            lookup_name, default_grams = dinner_foods[food]
             grams = st.number_input(
                 f"{food} portion (g)", min_value=1, value=default_grams
             )
-            meal.append((food, grams))
+            meal.append((food, lookup_name, grams))
+
         calculate = st.form_submit_button("Calculate calories")
 
     if not calculate:
@@ -86,9 +71,10 @@ def show_meal_tab():
 
     total = 0.0
     counted = 0
-    for food, grams in meal:
+
+    for food, lookup_name, grams in meal:
         try:
-            calories = calories_for_food(food, grams)
+            calories = calories_for_food(lookup_name, grams)
         except RuntimeError as error:
             st.warning(str(error))
             continue
@@ -115,8 +101,6 @@ def main():
 
     with meal_tab:
         show_meal_tab()
-
-
 
 
 if __name__ == "__main__":
