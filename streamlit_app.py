@@ -1,5 +1,5 @@
 """Jannah, Annabelle, Omar, and Hansen - Health App"""
-
+from food_id import covert_img, identify_foods
 import numpy as np
 import streamlit as st
 from PIL import Image
@@ -31,6 +31,8 @@ def show_meal_tab():
     green = pixels[:, :, 1]
     blue = pixels[:, :, 2]
     food_counts = identify_foods(red, green, blue)
+    highlighted_photo = covert_img(red, green, blue)
+    st.image(highlighted_photo, caption="Detected foods: red = apple, yellow = banana, green = broccoli")
 
     # Start with the sample plate estimates and let the user change them.
     portion_estimates = {"Apple": 150, "Banana": 120, "Broccoli": 100}

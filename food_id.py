@@ -130,6 +130,8 @@ def identify_foods(red, green, blue):
 
 # Helper function.
 def covert_img(red, green, blue):
+    height, width = red.shape
+    RGB_data = np.zeros((height, width, 3), dtype=np.uint8)
     '''This helper function takes a pixel's color and converts it into its category main color, and returns an image.'''
 # Iterate through each pixel.
     for i in range (0, height):
