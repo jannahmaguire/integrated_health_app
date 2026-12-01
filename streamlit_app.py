@@ -9,12 +9,12 @@ from food_id import analyze_foods
 
 
 def show_meal_tab():
-    """Display the dinner photo, highlighted foods, and estimated calories."""
+    """Display a plate photo, its highlighted foods, and estimated calories."""
     photo_file = st.file_uploader(
-        "Upload a dinner photo", type=["png", "jpg", "jpeg", "webp"]
+        "Upload a meal photo", type=["png", "jpg", "jpeg", "webp"]
     )
     if photo_file is None:
-        st.info("Upload a photo of your steak, rice, and broccoli to get started.")
+        st.info("Upload a photo to get started.")
         return
 
     try:
@@ -26,26 +26,21 @@ def show_meal_tab():
 
     st.image(original, caption="Original meal photo")
 
-    # Analyze a smaller copy to speed up the pixel-by-pixel color checks.
+    # A smaller copy keeps the per-pixel classification responsive.
     preview = original.copy()
     preview.thumbnail((600, 600))
     pixels = np.array(preview)
     red, green, blue = pixels[:, :, 0], pixels[:, :, 1], pixels[:, :, 2]
-
     food_counts, highlighted = analyze_foods(red, green, blue)
-    st.image(
-        highlighted,
-        caption="Pink-brown = steak, blue = rice, green = broccoli",
-    )
+    st.image(highlighted, caption="Pink-brown = steak, white = rice, green = broccoli")
 
-    # Pair each image label with its USDA lookup name and default cooked weight.
+    # Pair the image labels with the USDA names and editable cooked weights.
     dinner_foods = {
         "Steak": ("steak", 230),
         "Rice": ("white rice", 150),
         "Broccoli": ("cooked broccoli", 100),
     }
-
-    # Ignore tiny patches of color that can come from glare or shadows.
+    # Ignore tiny color patches that can come from glare or shadows.
     minimum_pixels = max(1, red.size // 100)
     detected = [
         food for food in dinner_foods if food_counts.get(food, 0) >= minimum_pixels
@@ -54,7 +49,6 @@ def show_meal_tab():
         st.warning("No known foods were detected in the photo.")
         return
 
-    # Make the USDA requests after the user submits the portion weights.
     with st.form("meal_portions"):
         meal = []
         for food in detected:
@@ -63,7 +57,6 @@ def show_meal_tab():
                 f"{food} portion (g)", min_value=1, value=default_grams
             )
             meal.append((food, lookup_name, grams))
-
         calculate = st.form_submit_button("Calculate calories")
 
     if not calculate:
@@ -71,18 +64,15 @@ def show_meal_tab():
 
     total = 0.0
     counted = 0
-
     for food, lookup_name, grams in meal:
         try:
             calories = calories_for_food(lookup_name, grams)
         except RuntimeError as error:
             st.warning(str(error))
             continue
-
         if calories is None:
             st.warning(f"No USDA calorie value was available for {food}.")
             continue
-
         st.write(f"{food} ({grams} g): {calories:.1f} kcal")
         total += calories
         counted += 1
@@ -98,7 +88,6 @@ def main():
     """Create the Meal tab and display its contents."""
     st.title("Team Health App")
     (meal_tab,) = st.tabs(["Meal"])
-
     with meal_tab:
         show_meal_tab()
 
