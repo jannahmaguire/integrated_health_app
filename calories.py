@@ -8,32 +8,58 @@ import requests
 
 USDA_FOOD_IDS = {
     "steak": 168634,            # Lean, broiled top sirloin
-    "white rice": 168878,             # Cooked long-grain white rice
+    "white rice": 168878,       # Cooked long-grain white rice
     "cooked broccoli": 169967,  # Boiled and drained broccoli
 }
 
+# Saved USDA reference values in kcal per 100 g for the same foods.
+USDA_REFERENCE_KCAL = {
+    "steak": 183,
+    "white rice": 130,
+    "cooked broccoli": 35,
+}
+
+
+class USDALookupError(RuntimeError):
+    """Keep the HTTP status so the app can recognize a rate limit."""
+
+    def __init__(self, message, status=None):
+        """Store the message and HTTP status."""
+        super().__init__(message)
+        self.status = status
+
 
 def portion_calories(grams, calories_per_100):
-    """Calculate calories for an edible portion."""
+    """Scale calories per 100 g to the edible portion weight."""
     return grams / 100 * calories_per_100
 
 
 def calories_for_food(food_name, grams):
-    """Return a portion's calories, or None if USDA has no usable value."""
-    food_id = USDA_FOOD_IDS.get(food_name.strip().lower())
+    """Fetch the live USDA calorie estimate for one portion.
+
+    food_name is the USDA lookup name and grams is the edible portion weight.
+    Return calories in kcal, or None if no usable energy value is available.
+    Raise RuntimeError if the request or response fails.
+    """
+    label = food_name.strip().lower()
+    food_id = USDA_FOOD_IDS.get(label)
     if food_id is None:
         return None
 
-    key = os.getenv("USDA_API_KEY") or "DEMO_KEY"
+    # Keep the key in the environment so it stays out of the source code.
+    key = os.getenv("USDA_API_KEY", "").strip() or "DEMO_KEY"
     url = f"https://api.nal.usda.gov/fdc/v1/food/{food_id}"
+
     try:
         response = requests.get(url, params={"api_key": key}, timeout=15)
         response.raise_for_status()
     except requests.RequestException as error:
-        detail = type(error).__name__
-        if error.response is not None:
-            detail = f"HTTP {error.response.status_code}"
-        raise RuntimeError(f"USDA request failed for {food_name} ({detail}).") from None
+        # Report the status without including the URL, which contains the key.
+        status = error.response.status_code if error.response is not None else None
+        detail = f"HTTP {status}" if status is not None else type(error).__name__
+        raise USDALookupError(
+            f"USDA request failed for {food_name} ({detail}).", status
+        ) from None
 
     try:
         food_data = response.json()
@@ -47,43 +73,63 @@ def calories_for_food(food_name, grams):
     for entry in nutrients:
         if not isinstance(entry, dict):
             continue
+
         nutrient = entry.get("nutrient")
         if not isinstance(nutrient, dict):
             continue
 
-        # USDA nutrient 1008 is energy in kilocalories.
-        if nutrient.get("id") == 1008 and str(nutrient.get("unitName", "")).upper() == "KCAL":
+        # Nutrient 1008 is energy in kilocalories.
+        unit = str(nutrient.get("unitName", "")).upper()
+        if nutrient.get("id") == 1008 and unit == "KCAL":
             amount = entry.get("amount")
             if type(amount) in (int, float) and math.isfinite(amount) and amount >= 0:
                 return portion_calories(grams, amount)
+
     return None
 
 
+def estimate_calories(food_name, grams):
+    """Return an estimate and its source, with a saved backup for HTTP 429."""
+    try:
+        return calories_for_food(food_name, grams), "Live USDA lookup"
+    except USDALookupError as error:
+        reference = USDA_REFERENCE_KCAL.get(food_name.strip().lower())
+        if error.status == 429 and reference is not None:
+            return portion_calories(grams, reference), "Saved USDA reference (rate limit)"
+        raise
+
+
 def total_calories(meal):
-    """Print each portion's calories and return the sum of successful lookups."""
+    """Print estimates for a list of (food name, grams) pairs and return their sum."""
     total = 0.0
-    complete = True
+    counted = 0
+
     for food, grams in meal:
         try:
-            calories = calories_for_food(food, grams)
+            calories, source = estimate_calories(food, grams)
         except RuntimeError as error:
             print(f"Warning: {error}")
-            complete = False
             continue
-        if calories is None:
-            print(f"Warning: No USDA calorie value for {food}.")
-            complete = False
-            continue
-        total += calories
-        print(f"{food} ({grams:g} g): {calories:.1f} kcal")
 
-    label = "Total calories" if complete else "Partial total"
-    print(f"{label}: {total:.1f} kcal")
+        if calories is None:
+            print(f"Warning: No usable USDA calorie value for {food}.")
+            continue
+
+        total += calories
+        counted += 1
+        print(f"{food} ({grams:g} g): {calories:.1f} kcal [{source}]")
+
+    if counted == 0:
+        print("No calorie estimates could be calculated.")
+    else:
+        label = "Estimated meal total" if counted == len(meal) else "Partial total"
+        print(f"{label}: {total:.1f} kcal")
+
     return total
 
 
 def main():
-    """Run the calorie lookup on the sample steak dinner."""
+    """Run the calorie lookup independently using the sample dinner weights."""
     meal = [("steak", 230), ("white rice", 150), ("cooked broccoli", 100)]
     total_calories(meal)
 

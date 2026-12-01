@@ -1,16 +1,42 @@
 """Image Recognition: Hansen Durand."""
 
+from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
 
+# Find the uploaded photo in the same folder as this file.
+DINNER_PHOTO = Path(__file__).with_name("Steak_White_Rice_and_Broccoli(1).webp")
+
+DINNER_COLORS = {
+    "Brown": "Steak",
+    "Pink": "Steak",
+    "White": "Rice",
+    "Green": "Broccoli",
+}
+
+HIGHLIGHT_COLORS = {
+    "Steak": (194, 126, 121),
+    "Rice": (255, 255, 255),
+    "Broccoli": (0, 255, 0),
+    "Plate/Background": (128, 128, 128),
+}
+
+
 def HSV_formula(red_RGB, green_RGB, blue_RGB):
-    """Convert RGB intensities into hue, saturation, and value."""
-    r, g, b = red_RGB / 255, green_RGB / 255, blue_RGB / 255
+    """Convert one pixel from RGB to hue, saturation, and brightness."""
+    # Scale the RGB channels from 0–255 to 0–1.
+    r = red_RGB / 255
+    g = green_RGB / 255
+    b = blue_RGB / 255
+
     value = max(r, g, b)
     difference = value - min(r, g, b)
     saturation = difference / value if value else 0
-    if not difference:
+
+    # The strongest channel determines which hue formula to use.
+    if difference == 0:
         hue = 0
     elif value == r:
         hue = 60 * (((g - b) / difference) % 6)
@@ -18,16 +44,20 @@ def HSV_formula(red_RGB, green_RGB, blue_RGB):
         hue = 60 * ((b - r) / difference + 2)
     else:
         hue = 60 * ((r - g) / difference + 4)
+
     return hue, saturation, value
 
 
 def classify_pixel(red_RGB, green_RGB, blue_RGB):
-    """Classify a pixel by its HSV values."""
+    """Return a color category for one pixel."""
     h, s, v = HSV_formula(red_RGB, green_RGB, blue_RGB)
+
+    # Check dark and nearly colorless pixels before the hue ranges.
     if v <= 0.15:
         return "Black"
     if s <= 0.15:
         return "White" if v >= 0.85 else "Gray"
+
     if s >= 0.30 and v <= 0.65 and 10 <= h <= 40:
         return "Brown"
     if s <= 0.65 and v > 0.70 and (h >= 315 or h <= 15):
@@ -44,28 +74,22 @@ def classify_pixel(red_RGB, green_RGB, blue_RGB):
         return "Blue"
     if s >= 0.20 and 255 < h < 345:
         return "Purple"
+
     return "Gray"
 
 
-DINNER_COLORS = {
-    "Brown": "Steak", "Pink": "Steak", "White": "Rice", "Green": "Broccoli",
-}
-HIGHLIGHT_COLORS = {
-    "Broccoli": (0, 255, 0),
-    "Steak": (194, 126, 121),
-    "Rice": (255, 255, 255),
-    "Plate/Background": (128, 128, 128),
-}
-
-
 def analyze_foods(red, green, blue):
-    """Count pixels for the selected plate and create its highlighted image."""
-    counts = dict.fromkeys(DINNER_COLORS.values(), 0)
-    counts["Plate/Background"] = 0
+    """Count the pixels assigned to each food and draw the highlighted image.
+
+    red, green, and blue are matching 2D arrays from the photo.
+    Return a dictionary of pixel counts and a highlighted Pillow image.
+    """
+    counts = dict.fromkeys(HIGHLIGHT_COLORS, 0)
     height, width = red.shape
+
+    # Draw into a fresh array so the original picture stays intact.
     highlighted = np.zeros((height, width, 3), dtype=np.uint8)
 
-    # Use the same classification for both the counts and the preview.
     for row in range(height):
         for col in range(width):
             color = classify_pixel(red[row, col], green[row, col], blue[row, col])
@@ -77,38 +101,35 @@ def analyze_foods(red, green, blue):
 
 
 def identify_foods(red, green, blue):
-    """Return the pixel counts for the selected plate."""
+    """Return the food pixel counts."""
     counts, _ = analyze_foods(red, green, blue)
     return counts
 
 
 def covert_img(red, green, blue):
-    """Return the highlighted image for the selected plate."""
+    """Return the highlighted food image."""
     _, highlighted = analyze_foods(red, green, blue)
     return highlighted
 
 
 def main():
-    """Run the image recognition demo on a local photo."""
-    import argparse
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("photo", nargs="?", default="SteakDinner.jpeg")
-    args = parser.parse_args()
-
+    """Open the example dinner and show both images."""
     try:
-        with Image.open(args.photo) as photo:
+        with Image.open(DINNER_PHOTO) as photo:
             original = photo.convert("RGB")
-    except OSError:
-        print(f"Could not open {args.photo}.")
+    except (OSError, Image.DecompressionBombError):
+        print(f"Could not open {DINNER_PHOTO.name}. Check the filename and folder.")
         return
 
     pixels = np.array(original)
-    red, green, blue = pixels[:, :, 0], pixels[:, :, 1], pixels[:, :, 2]
+    red = pixels[:, :, 0]
+    green = pixels[:, :, 1]
+    blue = pixels[:, :, 2]
     counts, highlighted = analyze_foods(red, green, blue)
+
     for food, count in counts.items():
-        if count:
-            print(f"{food} covers {count / red.size:.2%} of the image.")
+        print(f"{food}: {count / red.size:.2%} of the image.")
+
     original.show()
     highlighted.show()
 
