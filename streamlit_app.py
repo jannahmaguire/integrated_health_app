@@ -1,6 +1,4 @@
-import streamlit as st
-"""Jannah, Annabelle, Omar, and Hansen - Health App"""
-
+"""Jannah, Annabelle, Omar, and Hansen - Health App."""
 
 import numpy as np
 import streamlit as st
@@ -44,48 +42,64 @@ def show_pulse_tab():
         st.error(f"Could not process file: {e}")
 
 def show_meal_tab():
-    """Display the meal photo and calculate calories for detected foods."""
+    """Show the uploaded dinner photo, highlight foods, and estimate calories."""
     photo_file = st.file_uploader(
-        "Upload a meal photo", type=["png", "jpg", "jpeg", "webp"]
+        "Upload a dinner photo",
+        type=["webp", "png", "jpg", "jpeg"],
     )
+
     if photo_file is None:
-        st.info("Upload a photo to get started.")
+        st.info("Upload a photo of your steak, white rice, and broccoli.")
         return
 
     try:
         with Image.open(photo_file) as photo:
-            pixels = np.array(photo.convert("RGB"))
-    except OSError:
-        st.error("This photo could not be opened. Try another image.")
+            original = photo.convert("RGB")
+    except (OSError, Image.DecompressionBombError):
+        st.error("Could not open the photo. Try uploading a different image.")
         return
 
-    st.image(pixels, caption="Original meal photo")
+    st.image(original, caption="Original dinner photo")
 
-    # Separate the photo into its red, green, and blue channels.
+    # Analyze a smaller copy to speed up the pixel-by-pixel color checks.
+    preview = original.copy()
+    preview.thumbnail((600, 600))
+    pixels = np.array(preview)
+
     red = pixels[:, :, 0]
     green = pixels[:, :, 1]
     blue = pixels[:, :, 2]
-    food_counts = identify_foods(red, green, blue)
+    counts, highlighted = analyze_foods(red, green, blue)
 
-    # Start with the sample plate estimates and let the user change them.
-    portion_estimates = {"Apple": 150, "Banana": 120, "Broccoli": 100}
+    st.image(
+        highlighted,
+        caption="Pink-brown = steak, white = rice, green = broccoli",
+    )
+    st.write(f"Plate and background: {counts['Plate/Background'] / red.size:.2%}")
+
+    # Ignore small patches of color that can come from glare or shadows.
     detected_foods = []
-    for food, grams in portion_estimates.items():
-        if food_counts.get(food, 0) > 0:
-            detected_foods.append((food, grams))
+    for food in DINNER_FOODS:
+        if counts.get(food, 0) / red.size >= 0.01:
+            detected_foods.append(food)
 
     if not detected_foods:
-        st.warning("No known foods were detected in the photo.")
+        st.warning("No known dinner foods were detected in the photo.")
         return
 
-    # Wait until the user clicks Calculate before making USDA requests.
-    with st.form("meal_portions"):
+    # Wait for the portion weights before making any USDA requests.
+    with st.form("dinner_portions"):
         meal = []
-        for food, default_grams in detected_foods:
+
+        for food in detected_foods:
+            lookup_name, starting_grams = DINNER_FOODS[food]
             grams = st.number_input(
-                f"{food} portion (g)", min_value=1, value=default_grams
+                f"{food} cooked portion (g)",
+                min_value=1,
+                value=starting_grams,
             )
-            meal.append((food, grams))
+            meal.append((food, lookup_name, grams))
+
         calculate = st.form_submit_button("Calculate calories")
 
     if not calculate:
@@ -93,30 +107,31 @@ def show_meal_tab():
 
     total = 0.0
     counted = 0
-    for food, grams in meal:
+
+    for food, lookup_name, grams in meal:
         try:
-            calories = calories_for_food(food, grams)
+            calories, source = estimate_calories(lookup_name, grams)
         except RuntimeError as error:
             st.warning(str(error))
             continue
 
         if calories is None:
-            st.warning(f"No USDA calorie value was available for {food}.")
+            st.warning(f"No usable USDA calorie value for {food}.")
             continue
 
-        st.write(f"{food} ({grams} g): {calories:.1f} kcal")
+        st.write(f"{food} ({grams} g): **{calories:.1f} kcal** · {source}")
         total += calories
         counted += 1
 
     if counted == 0:
         st.error("No calorie estimates could be calculated.")
     else:
-        label = "Meal total" if counted == len(meal) else "Partial total"
+        label = "Estimated meal total" if counted == len(meal) else "Partial total"
         st.metric(label, f"{total:.1f} kcal")
 
 
 def main():
-    """Create the Meal tab and display its contents."""
+    """Display the Meal tab."""
     st.title("Team Health App")
     (meal_tab,) = st.tabs(["Meal"])
 
