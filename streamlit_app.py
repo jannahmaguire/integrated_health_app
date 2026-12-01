@@ -4,12 +4,20 @@ import numpy as np
 import streamlit as st
 from PIL import Image
 
-from calories import calories_for_food
+from calories import calories_for_food, estimate_calories
 from food_id import identify_foods
-from food_id import covert_img, identify_dinner, identify_foods
+from food_id import covert_img, identify_foods, analyze_foods
 
 from pulse import calculate_bpm
 from pulse import find_peaks 
+
+
+# Match each food label to its USDA lookup name and starting cooked weight.
+DINNER_FOODS = {
+    "Steak": ("steak", 230),
+    "Rice": ("white rice", 150),
+    "Broccoli": ("cooked broccoli", 100),
+}
 
 def show_pulse_tab():
     """Calculate the average pulse rate from collected data"""
@@ -149,3 +157,9 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+
+
+
+
