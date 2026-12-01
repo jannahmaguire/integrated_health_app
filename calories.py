@@ -11,7 +11,8 @@ USDA_FOOD_IDS = {
     "apple": 171688,     # Raw apple with skin
     "banana": 173944,    # Raw banana
     "broccoli": 170379,  # Raw broccoli
-    "chicken": 
+    "steak": 169479, #Grilled beef
+    "brown rice": 169704, #Cooked brown rice
 }
 
 
