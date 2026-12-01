@@ -21,20 +21,27 @@ def show_pulse_tab():
     if pulse_file is None:
         st.info("Upload raw signal data to get started.")
         return
+
+    
     try:
         times = []
         pulse_readings = []
-        with open(pulse_file) as data:
-                for line in data.readlines()[1:]:
-                    line_split = line.split(",")
-                    time = float(line_split[0])
-                    pulse_reading = float(line_split[1].strip())
-                    times.append(time)
-                    pulse_readings.append(pulse_reading)
-        
-            peaks = find_peaks(times, pulse_readings)
-            bpm = calculate_bpm(peaks)
-            print(bpm)
+        lines = pulse_file.getvalue().decode("utf-8").splitlines()
+        for line in lines[1:]:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            line_split = stripped.split(",")
+            if len(line_split) >= 2:
+                times.append(float(line_split[0]))
+                pulse_readings.append(float(line_split[1]))
+
+        peaks = find_peaks(times.copy(), pulse_readings.copy())
+        bpm = calculate_bpm(peaks)
+        st.metric("Average BPM", f"{bpm:.1f}")
+
+    except Exception as e:
+        st.error(f"Could not process file: {e}")
 
 def show_meal_tab():
     """Display the meal photo and calculate calories for detected foods."""
@@ -115,6 +122,12 @@ def main():
 
     with meal_tab:
         show_meal_tab()
+
+    (pulse_tab,) = st.tabs(["Pulse Sensing"])
+
+    with pulse_tab:
+        show_pulse_tab()
+
 
 
 
