@@ -11,8 +11,9 @@ USDA_FOOD_IDS = {
     "apple": 171688,     # Raw apple with skin
     "banana": 173944,    # Raw banana
     "broccoli": 170379,  # Raw broccoli
-    "steak": 169479, #Grilled beef
-    "brown rice": 169704, #Cooked brown rice
+    "steak": 168634,            # Cooked top sirloin, lean only
+    "white rice": 168878,       # Cooked long-grain white rice
+    "cooked broccoli": 169967,  # Boiled and drained broccoli
 }
 
 
@@ -111,12 +112,16 @@ def total_calories(meal):
 def main():
     """Run the calorie lookup on a sample meal."""
     # These are your demo estimates. Use the foods and edible weights
-    # from your team's actual plate for the milestone demonstration.
     meal = [
         ("apple", 150),     # About one small apple with skin
         ("banana", 120),    # About one medium peeled banana
         ("broccoli", 100),  # Roughly one cup of chopped raw broccoli
-    ]
+    ]   
+    meal = [
+        ("steak", 230), #about a single beef fillet
+        ("rice", )
+      
+    
     total_calories(meal)
 
 
