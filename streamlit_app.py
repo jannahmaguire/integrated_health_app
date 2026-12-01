@@ -9,6 +9,31 @@ from PIL import Image
 from calories import calories_for_food
 from food_id import identify_foods
 
+from pulse import calculate_bpm
+from pulse import find_peaks 
+
+def show_pulse_tab():
+    """Calculate the average pulse rate from collected data"""
+    pulse_file = st.file_uploader(
+        "Upload a file of pulse data", type=['csv']
+    )
+    if pulse_file is None:
+        st.info("Upload raw signal data to get started.")
+        return
+    try:
+        times = []
+        pulse_readings = []
+        with open(pulse_file) as data:
+                for line in data.readlines()[1:]:
+                    line_split = line.split(",")
+                    time = float(line_split[0])
+                    pulse_reading = float(line_split[1].strip())
+                    times.append(time)
+                    pulse_readings.append(pulse_reading)
+        
+            peaks = find_peaks(times, pulse_readings)
+            bpm = calculate_bpm(peaks)
+            print(bpm)
 
 def show_meal_tab():
     """Display the meal photo and calculate calories for detected foods."""
