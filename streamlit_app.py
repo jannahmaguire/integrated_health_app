@@ -8,7 +8,7 @@ from calories import calories_for_food, estimate_calories
 from food_id import identify_foods
 from food_id import covert_img, identify_foods, analyze_foods
 
-from pulse import calculate_bpm
+from pulse import calculate_bpm, plot_data
 from pulse import find_peaks 
 
 
@@ -45,6 +45,9 @@ def show_pulse_tab():
         peaks = find_peaks(times.copy(), pulse_readings.copy())
         bpm = calculate_bpm(peaks)
         st.metric("Average BPM", f"{bpm:.1f}")
+
+        plot_data(times, pulse_readings)
+
 
     except Exception as e:
         st.error(f"Could not process file: {e}")
