@@ -12,6 +12,10 @@ import matplotlib.pyplot as plt
 # 1. Create a function haversine_distance with inputs
 # lat1, lon1, lat2, and lon2.
 def haversine_distance(lat1, lon1, lat2, lon2):
+    """The haversine_distance function uses the beginning latitude 
+    and longitude (lat1, lon1) and the ending latitude and longitude 
+    (lat2, lon2) to calculate the distance between the two GPS points
+    in meters."""
 
     # 2. Convert all four coordinates from degrees to radians.
     lat1 = math.radians(lat1)
@@ -46,7 +50,9 @@ def haversine_distance(lat1, lon1, lat2, lon2):
 
 # 1. Create a function calculate_average_speed.
 def calculate_average_speed(distance, time_elapsed):
-
+    """The calculate_average_speed function uses the 
+    total distance traveled and the total time elapsed 
+    to calculate the average speed in meters per second."""
     # 2. If time_elapsed is zero or negative, return 0.
     if time_elapsed <= 0:
         return 0
@@ -59,7 +65,9 @@ def calculate_average_speed(distance, time_elapsed):
 
 # 1. Create a function total_distance with input parameter route.
 def total_distance(route):
-
+    """The total_distance function takes the list of GPS points 
+    in the route and calculates the total distance traveled by 
+    adding the distances between each consecutive GPS point."""
     # 2. Set sum_distance equal to 0.
     sum_distance = 0
 
@@ -90,7 +98,10 @@ def total_distance(route):
 
 # 1. Create a function load_route that accepts a filename.
 def load_route(filename):
-
+    """The load_route function takes the name of a GPS data 
+    file collected by the Arduino, reads the latitude, longitude,
+    and time from each line, skips invalid readings, and organizes 
+    the valid GPS points into a route."""
     # 2. Create an empty list to store GPS coordinates.
     route = []
 
@@ -102,6 +113,9 @@ def load_route(filename):
 
             # 5. Remove unnecessary spaces.
             line = line.strip()
+            
+            if " -> " in line:
+                line = line.split(" -> ", 1)[1].strip()
 
             # 6. Skip blank lines and Arduino status messages.
             if not line or line.startswith("#"):
@@ -163,40 +177,46 @@ def load_route(filename):
 
 # 1. Create a function plot_route that accepts a route.
 def plot_route(route):
+    """The plot_route function takes the list of GPS points 
+    from the route and creates a graph showing the path traveled 
+    using longitude and latitude, with a green marker for the 
+    starting point and a red marker for the ending point."""
 
     # 2. Create lists containing latitude and longitude.
     latitudes = [point[0] for point in route]
     longitudes = [point[1] for point in route]
 
     # 3. Create a plot showing longitude versus latitude.
-    plt.figure(figsize=(8, 6))
-    plt.plot(longitudes, latitudes, "-o", label="Walking Route")
+    fig, ax = plt.subplots(figsize=(8, 6))
+    ax.plot(longitudes, latitudes, "-o", label="Walking Route")
 
     # 4. Mark the starting point in green.
-    plt.scatter(longitudes[0], latitudes[0],
-                color="green", label="Start")
+    ax.scatter(longitudes[0], latitudes[0],
+               color="green", label="Start")
 
     # 5. Mark the ending point in red.
-    plt.scatter(longitudes[-1], latitudes[-1],
-                color="red", label="End")
+    ax.scatter(longitudes[-1], latitudes[-1],
+               color="red", label="End")
 
     # 6. Add labels, title, grid, and legend.
-    plt.xlabel("Longitude")
-    plt.ylabel("Latitude")
-    plt.title("GPS Walking Route")
-    plt.grid(True)
-    plt.legend()
+    ax.set_xlabel("Longitude")
+    ax.set_ylabel("Latitude")
+    ax.set_title("GPS Walking Route")
+    ax.grid(True)
+    ax.legend()
 
-    # 7. Save and display the plot.
-    plt.savefig("route_plot.png")
-    plt.show()
-
+    # 7. Save and return the plot for Streamlit.
+    fig.savefig("route_plot.png")
+    return fig
 
 # Main Function
 
 # 1. Create a function main.
 def main():
-
+    """The main function runs the GPS route analysis by 
+    loading the recorded GPS data, calculating the total distance,
+    elapsed time, and average speed, and then displaying the 
+    results and plotting the walking route."""
     # 2. Check that a route filename was provided.
     if len(sys.argv) < 2:
         print("Usage: python gps.py routes/dorm_lap.txt")

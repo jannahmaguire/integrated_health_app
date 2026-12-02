@@ -1,5 +1,5 @@
 """Jannah, Annabelle, Omar, and Hansen - Health App."""
-
+import tempfile
 import numpy as np
 import streamlit as st
 from PIL import Image
@@ -7,6 +7,7 @@ from PIL import Image
 from calories import calories_for_food, estimate_calories
 from food_id import identify_foods
 from food_id import covert_img, identify_foods, analyze_foods
+from gps import load_route, total_distance, calculate_average_speed, plot_route
 
 from pulse import calculate_bpm, plot_data
 from pulse import find_peaks 
@@ -140,6 +141,64 @@ def show_meal_tab():
         label = "Estimated meal total" if counted == len(meal) else "Partial total"
         st.metric(label, f"{total:.1f} kcal")
 
+def show_gps_tab():
+    """Upload GPS data and calculate the distance, elapsed time, and average speed."""
+
+    gps_file = st.file_uploader(
+        "Upload a file of GPS route data",
+        type=["txt"],
+        key="gps_file")
+
+    if gps_file is None:
+        st.info("Upload your Arduino GPS recording to get started.")
+        return
+
+    try:
+        # Save the uploaded GPS data temporarily so load_route can read it.
+        with tempfile.NamedTemporaryFile(
+            mode="wb", suffix=".txt", delete=False
+        ) as temp_file:
+            temp_file.write(gps_file.getvalue())
+            temp_filename = temp_file.name
+
+        try:
+            # Load the GPS readings.
+            route = load_route(temp_filename)
+        finally:
+            import os
+            os.remove(temp_filename)
+
+        # Calculate the total distance.
+        distance = total_distance(route)
+
+        # Calculate the total elapsed time.
+        time_elapsed = route[-1][2] - route[0][2]
+
+        # Calculate the average speed.
+        average_speed = calculate_average_speed(
+            distance, time_elapsed
+        )
+
+        # Display the GPS results.
+        st.subheader("GPS Route Results")
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric("Total Distance", f"{distance:.2f} m")
+        col2.metric("Elapsed Time", f"{time_elapsed:.2f} s")
+        col3.metric("Average Speed", f"{average_speed:.2f} m/s")
+
+        # Display the GPS route graph.
+        st.subheader("Walking Route")
+
+        figure = plot_route(route)
+        st.pyplot(figure)
+
+        import matplotlib.pyplot as plt
+        plt.close(figure)
+
+    except (ValueError, OSError, UnicodeDecodeError) as error:
+        st.error(f"Could not process GPS file: {error}")
 
 def main():
     """Display the Meal tab."""
@@ -153,6 +212,10 @@ def main():
 
     with pulse_tab:
         show_pulse_tab()
+
+    (gps_tab,) = st.tabs(["GPS Route"])
+    with gps_tab:
+        show_gps_tab()
 
 
 
