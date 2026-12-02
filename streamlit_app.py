@@ -140,7 +140,7 @@ def show_meal_tab():
 
 def main():
     """Display the Meal tab."""
-    st.title("Team Health App")
+    st.title("Integrated Health App")
     (meal_tab,) = st.tabs(["Meal"])
 
     with meal_tab:
