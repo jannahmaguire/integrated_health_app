@@ -47,7 +47,9 @@ def show_pulse_tab():
         bpm = calculate_bpm(peaks)
         st.metric("Average BPM", f"{bpm:.1f}")
 
-        plot_data(times, pulse_readings)
+        peak_plot = plot_data(times, pulse_readings)
+        st.pyplot(peak_plot)
+        
 
 
     except Exception as e:

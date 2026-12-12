@@ -106,8 +106,9 @@ def plot_data(time_list, signal_list):
     peaks_4_plot = list(signal_array_4plot[peak_indices])
     times_4_plot = list(times_array_4plot[peak_indices])
     axs.plot(times_4_plot, peaks_4_plot, "o")
-    
-    plt.show()
+
+    fig = axs.figure
+    return fig
 
     
 
