@@ -127,8 +127,11 @@ def main():
     blue = pixels[:, :, 2]
     counts, highlighted = analyze_foods(red, green, blue)
 
-    for food, count in counts.items():
-        print(f"{food}: {count / red.size:.2%} of the image.")
+    total_pixels = sum(counts.values())
+
+    for food in ("Steak", "Rice", "Broccoli", "Plate/Background"):
+        percentage = counts[food] / total_pixels * 100
+        st.write(f"{food}: {percentage:.2f}% of the image")
 
     original.show()
     highlighted.show()

@@ -10,7 +10,7 @@ from food_id import covert_img, identify_foods, analyze_foods
 from gps import load_route, total_distance, calculate_average_speed, plot_route
 
 from pulse import calculate_bpm, plot_data
-from pulse import find_peaks 
+from pulse import find_peaks
 
 
 # Match each food label to its USDA lookup name and starting cooked weight.
@@ -19,6 +19,7 @@ DINNER_FOODS = {
     "Rice": ("white rice", 150),
     "Broccoli": ("cooked broccoli", 100),
 }
+
 
 def show_pulse_tab():
     """Calculate the average pulse rate from collected data"""
@@ -29,7 +30,6 @@ def show_pulse_tab():
         st.info("Upload raw signal data to get started.")
         return
 
-    
     try:
         times = []
         pulse_readings = []
@@ -49,11 +49,10 @@ def show_pulse_tab():
 
         peak_plot = plot_data(times, pulse_readings)
         st.pyplot(peak_plot)
-        
-
 
     except Exception as e:
         st.error(f"Could not process file: {e}")
+
 
 def show_meal_tab():
     """Show the uploaded dinner photo, highlight foods, and estimate calories."""
@@ -89,6 +88,11 @@ def show_meal_tab():
         highlighted,
         caption="Pink-brown = steak, white = rice, green = broccoli",
     )
+
+    # Display each food's percentage of the entire image.
+    for food in DINNER_FOODS:
+        st.write(f"{food}: {counts.get(food, 0) / red.size:.2%}")
+
     st.write(f"Plate and background: {counts['Plate/Background'] / red.size:.2%}")
 
     # Ignore small patches of color that can come from glare or shadows.
@@ -142,6 +146,7 @@ def show_meal_tab():
     else:
         label = "Estimated meal total" if counted == len(meal) else "Partial total"
         st.metric(label, f"{total:.1f} kcal")
+
 
 def show_gps_tab():
     """Upload GPS data and calculate the distance, elapsed time, and average speed."""
@@ -202,6 +207,7 @@ def show_gps_tab():
     except (ValueError, OSError, UnicodeDecodeError) as error:
         st.error(f"Could not process GPS file: {error}")
 
+
 def main():
     """Display the Meal tab."""
     st.title("Integrated Health App")
@@ -220,14 +226,5 @@ def main():
         show_gps_tab()
 
 
-
-
-
 if __name__ == "__main__":
     main()
-
-
-
-
-
-
