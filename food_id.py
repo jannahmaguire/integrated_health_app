@@ -7,7 +7,7 @@ from PIL import Image
 
 
 # Find the uploaded photo in the same folder as this file.
-DINNER_PHOTO = Path(__file__).with_name("Steak_White_Rice_and_Broccoli(1).webp")
+DINNER_PHOTO = Path(__file__).with_name("Steak_White_Rice_and_Broccoli(1).png")
 
 DINNER_COLORS = {
     "Brown": "Steak",
